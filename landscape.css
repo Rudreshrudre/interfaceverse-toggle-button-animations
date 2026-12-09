@@ -1,0 +1,144 @@
+@property --landscape-phase {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.landscape {
+  --landscape-phase: 0;
+  --sky-angle: calc(var(--landscape-phase) * 180deg);
+  --daylight: calc((1 + cos(var(--sky-angle))) / 2);
+  --twilight: calc(4 * var(--daylight) * (1 - var(--daylight)));
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 41rem, calc(100svh - 2rem));
+  aspect-ratio: 1;
+  margin: 0;
+  overflow: hidden;
+  border-radius: clamp(.8rem, 2vw, 1.5rem);
+  background: #1c3350;
+  box-shadow: 0 1.2rem 2.8rem -.95rem var(--cast-shadow), 0 0 0 1px rgb(119 137 155 / 23%);
+  transition: --landscape-phase 2100ms cubic-bezier(.44, .03, .28, 1);
+}
+
+.landscape-sky,
+.landscape-sky::before,
+.landscape-sky::after,
+.landscape-orbit,
+.landscape-terrain {
+  position: absolute;
+  inset: 0;
+}
+
+.landscape-sky {
+  background:
+    radial-gradient(ellipse at 79% 32%, rgb(101 141 185 / 28%), transparent 42%),
+    linear-gradient(176deg, #080f20 2%, #192f50 31%, #5c7590 61%);
+}
+
+.landscape-sky::before {
+  content: "";
+  background:
+    radial-gradient(ellipse at 24% 51%, #fff0cb, transparent 57%),
+    linear-gradient(172deg, #307aaf 1%, #8ac0e0 29%, #e1eef1 52%);
+  opacity: var(--daylight);
+}
+
+.landscape-sky::after {
+  content: "";
+  background: linear-gradient(180deg, transparent 10%, rgb(204 111 120 / 26%) 28%,
+    rgb(247 161 110 / 80%) 53%, transparent 78%);
+  opacity: var(--twilight);
+}
+
+.landscape-orbit {
+  --orbit-angle: calc(var(--sky-angle) + var(--orbit-start));
+  --altitude: sin(var(--orbit-angle));
+  transform: translate(calc(50% + 53% * cos(var(--orbit-angle))), calc(57% - 37% * var(--altitude)));
+  opacity: clamp(0, 3 * var(--altitude), 1);
+}
+
+.landscape-orbit--sun {
+  --orbit-start: 110deg;
+  --cloud-image: url("alpine-clouds-day.webp");
+  --cloud-x: 11%;
+  --cloud-y: -9%;
+  --cloud-width: 61%;
+  --distant-cloud-x: 46%;
+  --distant-cloud-y: 4%;
+}
+
+.landscape-orbit--moon {
+  --orbit-start: 245deg;
+  --cloud-image: url("alpine-clouds-night.webp");
+  --cloud-x: -4%;
+  --cloud-y: 2%;
+  --cloud-width: 64%;
+  --distant-cloud-x: -51%;
+  --distant-cloud-y: -9%;
+}
+
+.landscape-disc,
+.landscape-cloud {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.landscape-disc {
+  top: 0;
+  left: 0;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.landscape-disc--sun {
+  width: 8%;
+  background: radial-gradient(circle at 45% 45%, #fffdf0 23%, #fff4bc 74%, #ffd781);
+  box-shadow: 0 0 .9rem rgb(255 222 142 / 83%);
+}
+
+.landscape-disc--sun::before {
+  content: "";
+  position: absolute;
+  inset: -185%;
+  background: radial-gradient(circle, rgb(255 243 174 / 90%) 10%, rgb(255 214 121 / 38%) 34%, transparent 70%);
+}
+
+.landscape-disc--moon {
+  width: 9%;
+  background: #d8dce8 url("full-moon.webp") center / cover no-repeat;
+  box-shadow: 0 0 .75rem rgb(198 222 255 / 61%), 0 0 2.4rem rgb(141 185 233 / 40%);
+}
+
+.landscape-cloud {
+  top: var(--cloud-y);
+  left: var(--cloud-x);
+  width: var(--cloud-width);
+  aspect-ratio: 2.6;
+  background: var(--cloud-image) center / contain no-repeat;
+}
+
+.landscape-cloud--distant {
+  top: var(--distant-cloud-y);
+  left: var(--distant-cloud-x);
+  width: 44%;
+  opacity: .53;
+  scale: -1 1;
+}
+
+.landscape-terrain {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.landscape-terrain--day {
+  opacity: var(--daylight);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landscape {
+    transition: none;
+  }
+}

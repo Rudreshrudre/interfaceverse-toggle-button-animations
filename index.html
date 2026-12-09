@@ -1,0 +1,2228 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Light and dark mode</title>
+  <style>
+    @property --light-progress {
+      syntax: "<number>";
+      inherits: true;
+      initial-value: 0;
+    }
+
+    @property --runner-step {
+      syntax: "<number>";
+      inherits: true;
+      initial-value: 0;
+    }
+
+    @property --orb-effect-strength {
+      syntax: "<number>";
+      inherits: true;
+      initial-value: 0;
+    }
+
+    @property --eclipse-cloud-phase {
+      syntax: "<number>";
+      inherits: true;
+      initial-value: 0;
+    }
+
+    :root {
+      color-scheme: light;
+      --light-progress: 1;
+      --contact-shadow: rgb(0 0 0 / 82%);
+      --cast-shadow: rgb(0 0 0 / 64%);
+      --hover-glow: rgb(255 255 255 / 88%);
+      --focus: #355caf;
+      --motion: 640ms cubic-bezier(.26, .64, .29, 1);
+      --diagonal-motion: 860ms cubic-bezier(.3, .62, .28, 1);
+      --sea-motion: 1120ms cubic-bezier(.35, .15, .28, 1);
+      --eclipse-motion: 1180ms cubic-bezier(.4, .12, .29, 1);
+      --weather-motion: 720ms cubic-bezier(.36, .15, .25, 1);
+      --icon-travel: 4.5rem;
+      background-color: #000;
+      transition: --light-progress var(--motion);
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --light-progress: 0;
+      --hover-glow: transparent;
+      --focus: #a0a0a0;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      isolation: isolate;
+      overflow-x: clip;
+    }
+
+    main {
+      position: relative;
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100svh;
+    }
+
+    .earth-view {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background: #010102;
+    }
+
+    .earth-stars {
+      --star-tile-width: 177.7778vh;
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: calc(100% + var(--star-tile-width));
+      background: url("earth-stars.webp") left center / var(--star-tile-width) 100% repeat-x;
+    }
+
+    .earth-video,
+    .earth-poster {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      height: min(136svh, 208vw);
+      width: auto;
+      aspect-ratio: 9 / 16;
+      translate: -50% -50%;
+      mask-image: linear-gradient(to right, transparent, #000 18% 82%, transparent),
+        linear-gradient(to bottom, transparent, #000 10% 90%, transparent);
+      mask-composite: intersect;
+    }
+
+    .earth-view:not([data-ready]) .earth-video {
+      opacity: 0;
+    }
+
+    .earth-view[data-ready] .earth-poster {
+      display: none;
+    }
+
+    .toggle-grid {
+      --runner-step: 0;
+      --toggle-zoom: .625;
+      --focus: #ffdb93;
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      transition: --runner-step 1120ms cubic-bezier(.37, .17, .45, .98);
+    }
+
+    .toggle-group {
+      position: absolute;
+      top: var(--group-y);
+      left: var(--group-x);
+      display: grid;
+      grid-template-columns: calc(11rem * var(--toggle-zoom)) calc(5rem * var(--toggle-zoom));
+      align-items: center;
+      column-gap: calc(1.25rem * var(--toggle-zoom));
+      translate: -50% -50%;
+    }
+
+    .toggle-group > .theme-toggle {
+      pointer-events: auto;
+      zoom: var(--toggle-zoom);
+    }
+
+    .toggle-group--classic {
+      grid-area: classic;
+      --group-x: 15.52%;
+      --group-y: 14.98%;
+    }
+
+    .toggle-group--diagonal {
+      grid-area: diagonal;
+      --group-x: 14.65%;
+      --group-y: 35.53%;
+    }
+
+    .toggle-group--ocean {
+      grid-area: ocean;
+      --group-x: 10.05%;
+      --group-y: 71.42%;
+    }
+
+    .toggle-group--cartoon {
+      grid-area: cartoon;
+      --group-x: 37.98%;
+      --group-y: 90.25%;
+    }
+
+    .toggle-group--orb {
+      grid-area: orb;
+      --group-x: 84.19%;
+      --group-y: 8.27%;
+    }
+
+    .toggle-group--eclipse {
+      grid-area: eclipse;
+      --group-x: 87.31%;
+      --group-y: 52.76%;
+    }
+
+    .toggle-group--weather {
+      grid-area: weather;
+      --group-x: 81.16%;
+      --group-y: 85.69%;
+      grid-template-columns: calc(11.625rem * var(--toggle-zoom));
+    }
+
+    @media (max-width: 60rem), (max-height: 32rem) {
+      .toggle-grid {
+        --toggle-zoom: .5;
+        position: relative;
+        inset: auto;
+        display: grid;
+        grid-template-areas:
+          "classic diagonal"
+          "ocean ocean"
+          ". ."
+          "cartoon orb"
+          "eclipse weather";
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: auto auto minmax(min(38svh, 20rem), 1fr) auto auto;
+        place-items: center;
+        gap: .625rem .5rem;
+        min-height: 100vh;
+        min-height: 100svh;
+        padding: max(.75rem, env(safe-area-inset-top)) .5rem max(.75rem, env(safe-area-inset-bottom));
+      }
+
+      .toggle-group {
+        position: static;
+        translate: none;
+      }
+    }
+
+    @media (max-width: 19rem) {
+      .toggle-grid {
+        --toggle-zoom: .44;
+      }
+    }
+
+    @media (max-width: 16.5rem) {
+      .toggle-grid {
+        grid-template-areas:
+          "classic"
+          "diagonal"
+          "ocean"
+          "."
+          "cartoon"
+          "orb"
+          "eclipse"
+          "weather";
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: repeat(3, auto) minmax(min(38svh, 20rem), 1fr) repeat(4, auto);
+      }
+    }
+
+    .theme-toggle {
+      --toggle-height: 5rem;
+      --icon-scale: 1;
+      --frame-rim: 0 -.06rem 0 .10rem #b6ad9b,
+        0 .08rem 0 .16rem #655c51,
+        0 .15rem 0 .21rem #2d2a27;
+      appearance: none;
+      position: relative;
+      isolation: isolate;
+      display: block;
+      width: 100%;
+      height: var(--toggle-height);
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      box-shadow: var(--frame-rim),
+        .18rem .44rem .58rem -.08rem var(--contact-shadow),
+        .48rem .82rem 1.28rem -.18rem var(--cast-shadow);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: box-shadow var(--motion);
+    }
+
+    .theme-toggle--round {
+      --icon-scale: .85;
+      width: var(--toggle-height);
+    }
+
+    .theme-toggle--diagonal {
+      --horizontal-travel: 6.125rem;
+      --diagonal-start-y: 3.125rem;
+      --sun-start-x: calc(-1 * var(--horizontal-travel));
+      --moon-start-x: var(--horizontal-travel);
+      --motion: var(--diagonal-motion);
+      --light-progress: 0;
+      transition: box-shadow var(--motion), --light-progress var(--motion);
+    }
+
+    .theme-toggle--diagonal.theme-toggle--round {
+      --horizontal-travel: 3.375rem;
+    }
+
+    .theme-toggle--sea {
+      --motion: var(--sea-motion);
+      --light-progress: 0;
+      transition: box-shadow var(--motion), --light-progress var(--motion);
+    }
+
+    .theme-toggle--diagonal[data-icon="sun"],
+    .theme-toggle--sea[data-icon="sun"],
+    .theme-toggle--orb[data-icon="sun"],
+    .theme-toggle--eclipse[data-icon="sun"],
+    .theme-toggle--weather[data-icon="sun"] {
+      --light-progress: 1;
+    }
+
+    .theme-toggle::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      box-shadow: 0 0 1.15rem .3rem var(--hover-glow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--motion), box-shadow var(--motion);
+    }
+
+    .theme-toggle:not(.theme-toggle--diagonal, .theme-toggle--sea, .theme-toggle--cartoon,
+      .theme-toggle--orb, .theme-toggle--eclipse, .theme-toggle--weather)[data-hovered]::before {
+      opacity: 1;
+    }
+
+    .theme-toggle--diagonal::before,
+    .theme-toggle--diagonal::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--motion);
+    }
+
+    .theme-toggle--diagonal::before {
+      box-shadow: calc(-.35rem * (1 - var(--light-progress))) .15rem .85rem -.25rem
+        rgb(255 255 255 / 22%);
+    }
+
+    .theme-toggle--diagonal::after {
+      box-shadow: calc(.35rem * var(--light-progress)) .15rem .85rem -.25rem
+        rgb(0 0 0 / 18%);
+    }
+
+    .theme-toggle--diagonal[data-hovered][data-icon="sun"]::before,
+    .theme-toggle--diagonal[data-hovered][data-icon="moon"]::after {
+      opacity: 1;
+    }
+
+    .theme-toggle:active {
+      box-shadow: var(--frame-rim),
+        .12rem .28rem .36rem -.1rem var(--contact-shadow),
+        .31rem .56rem .85rem -.19rem var(--cast-shadow);
+    }
+
+    .theme-toggle:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 5px;
+    }
+
+    .face {
+      position: absolute;
+      inset: 0;
+      isolation: isolate;
+      overflow: hidden;
+      border-radius: inherit;
+      background:
+        radial-gradient(ellipse at 46% 22%, #393939, transparent 62%),
+        radial-gradient(ellipse 70% 88% at 51% 62%, #282828, #1b1b1b 65%, transparent),
+        linear-gradient(153deg, #1a1a1a, #121212 58%, #080808);
+    }
+
+    .face::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(ellipse at 46% 22%, #fff, transparent 62%),
+        radial-gradient(ellipse 70% 88% at 51% 62%, #fff0d8, #e5edfa 65%, transparent),
+        linear-gradient(153deg, #eaf2ff, #cbd8ec 58%, #adbed9);
+      opacity: 0;
+      transition: opacity var(--motion);
+    }
+
+    .theme-toggle[data-icon="sun"] .face::before {
+      opacity: 1;
+    }
+
+    .theme-toggle--diagonal .face::before {
+      opacity: 1;
+      transition: none;
+      /* Tilt the feathered edge so daylight starts at the left corner
+         and darkness starts at the right corner when it reverses. */
+      mask-image: linear-gradient(
+        calc(90deg + 62deg * (var(--light-progress) - .5)),
+        #000 calc(-30% + 130% * var(--light-progress)),
+        transparent calc(130% * var(--light-progress))
+      );
+    }
+
+    .celestial {
+      --icon-size: 2.5rem;
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      width: var(--icon-size);
+      height: var(--icon-size);
+      margin: auto;
+      transition: transform var(--motion);
+    }
+
+    .sun {
+      color: #c37016;
+      filter: drop-shadow(0 1px 4px rgb(230 124 14 / 30%));
+      transform:
+        translate(var(--sun-start-x, 0px), var(--diagonal-start-y, var(--icon-travel)))
+        rotate(-24deg) scale(var(--icon-scale));
+    }
+
+    .sun::before {
+      content: "";
+      width: 1.375rem;
+      height: 1.375rem;
+      border: 1px solid #e7952d;
+      border-radius: 50%;
+      background: radial-gradient(circle at 34% 26%, #fff3ab, #ffbd52 62%, #f9a233);
+    }
+
+    .sun-rays {
+      position: absolute;
+      inset: 0;
+    }
+
+    .sun-rays::before,
+    .sun-rays::after {
+      content: "";
+      position: absolute;
+      top: calc(50% - 1px);
+      left: 0;
+      width: .3125rem;
+      height: 2px;
+      border-radius: 2px;
+      background: currentColor;
+      box-shadow: calc(var(--icon-size) - .3125rem) 0 currentColor;
+    }
+
+    .sun-rays::after {
+      transform: rotate(90deg);
+      transform-origin: calc(var(--icon-size) / 2) 50%;
+    }
+
+    .sun-rays--diagonal {
+      transform: rotate(45deg);
+    }
+
+    .moon {
+      filter: drop-shadow(0 0 3px rgb(255 255 255 / 18%));
+      transform:
+        translate(var(--moon-start-x, 0px), var(--diagonal-start-y, calc(-1 * var(--icon-travel))))
+        scale(var(--icon-scale));
+    }
+
+    .moon::before {
+      content: "";
+      width: 2.125rem;
+      height: 2.125rem;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #fff 12%, #d6d6d6 88%);
+      mask-image: radial-gradient(circle 1.0625rem at 59% 41%, transparent 98%, #000 101%);
+    }
+
+    .moon-sparkle {
+      position: absolute;
+      top: 33%;
+      left: 69%;
+      width: .57rem;
+      aspect-ratio: 1;
+      background: #f5f5f5;
+      clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
+      opacity: 0;
+      transform: rotate(12deg) scale(.55);
+      transition: opacity var(--motion), transform var(--motion);
+    }
+
+    .moon-sparkle--small {
+      top: 11%;
+      left: 53%;
+      width: .37rem;
+      background: #dedede;
+    }
+
+    .theme-toggle[data-icon="sun"] .sun {
+      transform: translate(0, 0) rotate(0deg) scale(var(--icon-scale));
+    }
+
+    .theme-toggle[data-icon="moon"] .moon {
+      transform: translate(0, 0) scale(var(--icon-scale));
+    }
+
+    .theme-toggle[data-hovered] .moon-sparkle {
+      opacity: 1;
+      transform: rotate(12deg) scale(1);
+    }
+
+    .sea-scene {
+      --horizon: 51%;
+      --sun-rise: clamp(0, calc((var(--light-progress) - .24) / .76), 1);
+      --moonlight: clamp(0, calc((.36 - var(--light-progress)) / .36), 1);
+      background:
+        radial-gradient(circle at 27% 24%, #a6b9d4 0 .45px, transparent .95px),
+        radial-gradient(circle at 71% 19%, #d0dff4 0 .55px, transparent 1.1px),
+        radial-gradient(circle at 79% 34%, #9ab4d5 0 .4px, transparent .9px),
+        radial-gradient(ellipse 45% 43% at 50% 51%, #384d72, transparent 80%),
+        linear-gradient(#070d1b, #1c304b 57%, #091421);
+    }
+
+    .theme-toggle--sea .face.sea-scene::before {
+      background:
+        radial-gradient(ellipse 56% 50% at 50% 55%, rgb(255 161 101 / 74%), transparent 86%),
+        linear-gradient(#18314c, #45627c 27%, #aa7a82 51%, #e99274 63%, #203b4d);
+      opacity: var(--light-progress);
+      transition: none;
+    }
+
+    .sea-sun,
+    .sea-moon {
+      position: absolute;
+      left: 50%;
+      aspect-ratio: 1;
+    }
+
+    .sea-sun {
+      top: calc(var(--horizon) - 1.64rem * var(--icon-scale));
+      width: calc(2rem * var(--icon-scale));
+      border-radius: 50%;
+      background: linear-gradient(#ffe397 3%, #ffcd62 38%, #ff985f 74%, #e66b77);
+      box-shadow: 0 0 .95rem rgb(255 170 89 / calc(.48 * var(--sun-rise)));
+      transform: translate(-50%, calc(1.95rem * (1 - var(--sun-rise))));
+    }
+
+    .sea-moon {
+      top: calc(var(--horizon) - 1.52rem * var(--icon-scale));
+      width: calc(1.5rem * var(--icon-scale));
+      opacity: var(--moonlight);
+      filter: drop-shadow(0 0 .32rem rgb(199 223 255 / 48%));
+      transform: translate(-50%, calc(.5rem * (1 - var(--moonlight))));
+    }
+
+    .sea-moon::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: linear-gradient(150deg, #f3f8ff, #b6d0ef);
+      mask-image: radial-gradient(
+        circle calc(.75rem * var(--icon-scale)) at 61% 39%, transparent 98%, #000 101%
+      );
+    }
+
+    .sea-water {
+      position: absolute;
+      inset: var(--horizon) 0 0;
+      z-index: 1;
+      isolation: isolate;
+      background:
+        linear-gradient(transparent 37%, rgb(4 12 21 / 31%)),
+        #081523 url("sea-texture.webp") center top / auto 111% no-repeat;
+      background-position: center, calc(50% + .4rem * (var(--light-progress) - .5)) top;
+      clip-path: polygon(
+        0 4%, 9% 3%, 17% 5%, 26% 2%, 38% 4%, 49% 1%, 61% 4%, 74% 2%,
+        87% 4%, 100% 3%, 100% 100%, 0 100%
+      );
+    }
+
+    .sea-water::before,
+    .sea-water::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+
+    .sea-water::before {
+      background: radial-gradient(ellipse 27% 110% at 50% 0,
+        rgb(167 201 241 / 47%), rgb(99 151 202 / 19%) 42%, transparent 85%);
+      mix-blend-mode: screen;
+      opacity: var(--moonlight);
+    }
+
+    .sea-water::after {
+      background: radial-gradient(ellipse 34% 114% at 50% 0,
+        rgb(247 180 108 / 86%), rgb(233 132 74 / 57%) 36%,
+        rgb(226 94 63 / 25%) 61%, transparent 88%);
+      mix-blend-mode: color-dodge;
+      opacity: var(--sun-rise);
+    }
+
+    .theme-toggle--cartoon {
+      --runner-edge-clearance: 2.125rem;
+    }
+
+    .theme-toggle--cartoon.theme-toggle--round {
+      --icon-scale: .8;
+      --runner-edge-clearance: 1.75rem;
+    }
+
+    .runner-stage {
+      --runner-ink: #2d2238;
+      background:
+        radial-gradient(ellipse 63% 85% at 50% 30%, #343238, transparent 87%),
+        linear-gradient(#19181b, #232125 74%, #171619);
+    }
+
+    .runner-stage::before {
+      background:
+        radial-gradient(ellipse 65% 90% at 50% 16%, #fff6d8, transparent 82%),
+        linear-gradient(#ffe6a8, #fbd48b 74%, #edb86f);
+    }
+
+    .runner-actor {
+      --runner-position: calc(1 - mod(var(--runner-step) + var(--runner-offset), 2));
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      /* Wrap to the right after passing the clipped left edge. */
+      transform: translateX(calc(var(--runner-position) * (50% + var(--runner-edge-clearance))));
+    }
+
+    .runner-actor--sun {
+      --runner-offset: 1;
+      --runner-limb: #654357;
+      --runner-shoe: #f4a465;
+    }
+
+    .runner-actor--moon {
+      --runner-offset: 0;
+      --runner-limb: #b4a7d7;
+      --runner-shoe: #9281bf;
+    }
+
+    @supports not (transform: translateX(calc(mod(1, 2) * 100%))) {
+      .runner-actor {
+        visibility: hidden;
+      }
+
+      .theme-toggle--cartoon[data-icon="sun"] .runner-actor--sun,
+      .theme-toggle--cartoon[data-icon="moon"] .runner-actor--moon {
+        visibility: visible;
+      }
+    }
+
+    .runner-actor::before {
+      content: "";
+      position: absolute;
+      bottom: calc(50% - 1.95rem * var(--icon-scale));
+      left: 50%;
+      width: calc(2rem * var(--icon-scale));
+      height: calc(.31rem * var(--icon-scale));
+      border-radius: 50%;
+      background: rgb(44 28 44 / 25%);
+      transform: translateX(-50%);
+    }
+
+    .runner-figure {
+      position: relative;
+      display: grid;
+      justify-items: center;
+      align-items: start;
+      width: 4rem;
+      height: 4.125rem;
+      scale: var(--icon-scale);
+    }
+
+    .runner-arm {
+      position: absolute;
+      top: 1.58rem;
+      left: .3rem;
+      width: .91rem;
+      height: .56rem;
+      border: solid var(--runner-limb);
+      border-width: 0 0 .15rem .15rem;
+      border-radius: 0 0 .46rem .38rem;
+      transform: rotate(12deg);
+      transform-origin: right center;
+    }
+
+    .runner-arm--right {
+      right: .33rem;
+      left: auto;
+      border-width: 0 .15rem .15rem 0;
+      border-radius: 0 0 .38rem .46rem;
+      transform: rotate(-12deg);
+      transform-origin: left center;
+    }
+
+    .runner-actor--moon .runner-arm--right {
+      top: 2.06rem;
+      right: .44rem;
+      width: 1.5rem;
+    }
+
+    .runner-arm::after {
+      content: "";
+      position: absolute;
+      bottom: -.03rem;
+      left: -.27rem;
+      width: .42rem;
+      height: .38rem;
+      border: 1px solid var(--runner-ink);
+      border-radius: 48%;
+      background: #fff6df;
+    }
+
+    .runner-arm--right::after {
+      right: -.27rem;
+      left: auto;
+    }
+
+    .runner-leg {
+      position: absolute;
+      top: 2.52rem;
+      left: calc(50% - .51rem);
+      width: .24rem;
+      height: 1.05rem;
+      border-radius: 1rem;
+      background: var(--runner-limb);
+      transform: rotate(6deg);
+      transform-origin: center top;
+    }
+
+    .runner-leg--right {
+      --stride-delay: -.26s;
+      left: calc(50% + .27rem);
+      transform: rotate(-6deg);
+    }
+
+    .runner-leg::after {
+      content: "";
+      position: absolute;
+      bottom: -.23rem;
+      left: 50%;
+      width: .66rem;
+      height: .37rem;
+      border: 1px solid var(--runner-ink);
+      border-radius: .33rem .33rem .18rem .18rem;
+      background: linear-gradient(#fff7e4 59%, var(--runner-shoe) 60%);
+      transform: translateX(-50%);
+    }
+
+    .runner-face {
+      --runner-eye-top: 35%;
+      --runner-eye-left: 33%;
+      --runner-eye-right: 51%;
+      --runner-smile-left: 40%;
+      position: relative;
+      display: block;
+      width: 3rem;
+      height: 3rem;
+    }
+
+    .runner-face--sun {
+      --runner-rays: polygon(
+        50% 0, 60% 15%, 75% 7%, 77% 25%, 94% 25%, 86% 41%,
+        100% 50%, 86% 59%, 94% 75%, 77% 75%, 75% 93%, 60% 85%,
+        50% 100%, 40% 85%, 25% 93%, 23% 75%, 6% 75%, 14% 59%,
+        0 50%, 14% 41%, 6% 25%, 23% 25%, 25% 7%, 40% 15%
+      );
+    }
+
+    .runner-face--sun::before,
+    .runner-face--sun::after,
+    .runner-face--moon::before,
+    .runner-face--moon::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+
+    .runner-face--sun::before,
+    .runner-face--sun::after {
+      clip-path: var(--runner-rays);
+    }
+
+    .runner-face--sun::before {
+      background: var(--runner-ink);
+    }
+
+    .runner-face--sun::after {
+      background: linear-gradient(145deg, #ffe385 12%, #ffc447 53%, #f4843c);
+      transform: scale(.9);
+    }
+
+    .runner-face__disc {
+      position: absolute;
+      inset: 16%;
+      z-index: 1;
+      border: .1rem solid var(--runner-ink);
+      border-radius: 50%;
+      background:
+        radial-gradient(ellipse .2rem .13rem at 15% 59%, #f39872 80%, transparent),
+        radial-gradient(ellipse .2rem .13rem at 85% 57%, #f39872 80%, transparent),
+        radial-gradient(ellipse at 33% 19%, #fff4b5, transparent 63%),
+        linear-gradient(145deg, #ffe481 15%, #ffca52 65%, #eea143);
+    }
+
+    .runner-face--moon {
+      --runner-eye-top: 37%;
+      --runner-eye-left: 22%;
+      --runner-eye-right: 38%;
+      --runner-smile-left: 27%;
+    }
+
+    .runner-face--moon::before,
+    .runner-face--moon::after {
+      clip-path: circle(var(--runner-moon-radius) at 45% 52%);
+      mask-image: radial-gradient(circle var(--runner-cutout-radius) at 76% 41%, transparent 98%, #000 102%);
+    }
+
+    .runner-face--moon::before {
+      --runner-moon-radius: 1.24rem;
+      --runner-cutout-radius: 1rem;
+      background: var(--runner-ink);
+    }
+
+    .runner-face--moon::after {
+      --runner-moon-radius: 1.15rem;
+      --runner-cutout-radius: 1.09rem;
+      background:
+        radial-gradient(ellipse .2rem .13rem at 20% 57%, #f2ad77 80%, transparent),
+        radial-gradient(circle .1rem at 41% 76%, #eccb74 80%, transparent),
+        radial-gradient(circle .075rem at 54% 80%, #eccb74 80%, transparent),
+        radial-gradient(ellipse at 31% 20%, #fff7c2, transparent 63%),
+        linear-gradient(150deg, #ffec9f 14%, #ffdf83 73%, #edb755);
+    }
+
+    .runner-face__eye {
+      position: absolute;
+      top: var(--runner-eye-top);
+      left: var(--runner-eye-left);
+      z-index: 2;
+      width: 15%;
+      height: 19%;
+      border: 1px solid var(--runner-ink);
+      border-radius: 54% 54% 49% 49%;
+      background:
+        radial-gradient(circle .047rem at 48% 40%, #fff 89%, transparent),
+        radial-gradient(ellipse .095rem .127rem at var(--runner-pupil-x, 62%) 60%, var(--runner-ink) 89%, transparent),
+        #fff9e7;
+      transform: rotate(-7deg);
+    }
+
+    .runner-face__eye--right {
+      top: calc(var(--runner-eye-top) - 2%);
+      left: var(--runner-eye-right);
+      transform: rotate(4deg);
+    }
+
+    .runner-face__smile {
+      position: absolute;
+      top: 57%;
+      left: var(--runner-smile-left);
+      z-index: 2;
+      width: 21%;
+      height: 15%;
+      border-radius: 15% 15% 55% 55% / 20% 20% 85% 85%;
+      background:
+        radial-gradient(ellipse 47% 38% at 62% 98%, #f28b77 90%, transparent),
+        var(--runner-ink);
+      transform: rotate(-8deg);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .theme-toggle--cartoon[data-hovered] .runner-figure {
+        animation: runner-bounce .26s ease-in-out infinite;
+      }
+
+      .theme-toggle--cartoon[data-hovered] .runner-arm {
+        animation: runner-arm-pump .52s ease-in-out infinite;
+      }
+
+      .theme-toggle--cartoon[data-hovered] .runner-leg {
+        animation: runner-stride .52s ease-in-out var(--stride-delay, 0s) infinite;
+      }
+
+      .toggle-grid[data-crossing] .theme-toggle--cartoon .runner-figure {
+        --runner-pupil-x: 44%;
+        animation: runner-walk-bob .36s ease-in-out infinite;
+      }
+
+      .toggle-grid[data-crossing] .theme-toggle--cartoon .runner-arm {
+        animation: runner-walk-swing .72s ease-in-out infinite;
+      }
+
+      .toggle-grid[data-crossing] .theme-toggle--cartoon .runner-leg {
+        animation: runner-walk-step .72s ease-in-out var(--stride-delay, 0s) infinite;
+      }
+
+      .toggle-grid[data-crossing] .runner-leg--right {
+        --stride-delay: -.36s;
+      }
+    }
+
+    @keyframes runner-bounce {
+      0%, 100% { transform: translateY(0) rotate(-5deg); }
+      50% { transform: translateY(-.23rem) rotate(-8deg); }
+    }
+
+    @keyframes runner-arm-pump {
+      0%, 100% { transform: rotate(-26deg); }
+      50% { transform: rotate(31deg); }
+    }
+
+    @keyframes runner-stride {
+      0%, 100% { transform: rotate(41deg); }
+      50% { transform: translateY(.12rem) rotate(-43deg); }
+    }
+
+    @keyframes runner-walk-bob {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50% { transform: translateY(-.09rem) rotate(-5deg); }
+    }
+
+    @keyframes runner-walk-swing {
+      0%, 100% { transform: rotate(-17deg); }
+      50% { transform: rotate(19deg); }
+    }
+
+    @keyframes runner-walk-step {
+      0%, 100% { transform: rotate(26deg); }
+      50% { transform: rotate(-26deg); }
+      75% { transform: translateY(-.22rem) rotate(-4deg); }
+    }
+
+    .theme-toggle--orb {
+      --orb-size: 4rem;
+      --light-progress: 0;
+      --orb-effect-strength: 0;
+      align-self: center;
+      transition: --light-progress 1120ms cubic-bezier(.34, .14, .3, 1),
+        --orb-effect-strength 350ms cubic-bezier(.22, .64, .31, 1), box-shadow var(--motion);
+    }
+
+    .theme-toggle--orb:not(.theme-toggle--orb-pill) {
+      --toggle-height: var(--orb-size);
+      justify-self: center;
+      width: var(--orb-size);
+      overflow: visible;
+      border-radius: 50%;
+    }
+
+    .theme-toggle--orb-pill,
+    .theme-toggle--orb[data-hovered] {
+      --orb-effect-strength: 1;
+    }
+
+    .orb-art,
+    .orb-disc,
+    .orb-corona,
+    .orb-star-field {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .orb-art {
+      --flare-amount: calc(var(--orb-effect-strength) * clamp(0, (var(--light-progress) - .12) / .88, 1));
+      --star-amount: calc(var(--orb-effect-strength) * clamp(0, (.78 - var(--light-progress)) / .78, 1));
+      width: var(--orb-size);
+      height: var(--orb-size);
+      margin: auto;
+      border-radius: 50%;
+      isolation: isolate;
+    }
+
+    .theme-toggle--orb-pill .orb-art {
+      scale: .62;
+    }
+
+    @media (max-width: 320px) {
+      .theme-toggle--orb:not(.theme-toggle--orb-pill) .orb-art {
+        scale: .82;
+      }
+    }
+
+    .orb-disc {
+      border-radius: inherit;
+      background:
+        radial-gradient(circle at 27% 23%, #fff6b3, transparent 52%),
+        radial-gradient(circle at 71% 68%, rgb(238 78 38 / 69%), transparent 54%),
+        radial-gradient(circle at 35% 31%, #ffd768 15%, #ffb737 54%, #f57a24 79%, #bc3517);
+      box-shadow: 0 0 .64rem rgb(238 112 37 / calc(.25 * var(--light-progress)));
+    }
+
+    .orb-disc::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: #b9bec4 url("full-moon.webp") center / cover no-repeat;
+      box-shadow: 0 0 .7rem rgb(202 223 250 / 26%);
+      opacity: calc(1 - var(--light-progress));
+    }
+
+    .orb-corona {
+      z-index: -1;
+      opacity: var(--flare-amount);
+      scale: calc(.62 + .38 * var(--flare-amount));
+      filter: drop-shadow(0 0 .22rem rgb(236 74 35 / 39%));
+    }
+
+    .orb-corona::before {
+      content: "";
+      position: absolute;
+      inset: -1.65rem;
+      background: radial-gradient(circle, rgb(248 91 31 / 23%), transparent 69%);
+    }
+
+    .orb-ray {
+      position: absolute;
+      bottom: 50%;
+      left: 50%;
+      width: var(--ray-width, 1.12rem);
+      height: calc(var(--orb-size) / 2 + var(--ray-length));
+      transform: translateX(-50%) rotate(var(--ray-angle));
+      transform-origin: 50% 100%;
+    }
+
+    .orb-ray::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 calc(var(--orb-size) / 2 - .34rem);
+      background:
+        linear-gradient(100deg, rgb(210 43 24 / 56%), transparent 45%, rgb(255 191 72 / 66%) 64%, transparent 85%),
+        linear-gradient(#d92b29 4%, #fa481b 35%, #ff9d25 71%, #ffe279);
+      clip-path: polygon(
+        76% 0, 67% 18%, 63% 32%, 67% 46%, 77% 60%, 88% 78%, 83% 100%,
+        12% 100%, 27% 82%, 31% 67%, 26% 49%, 31% 32%, 48% 16%
+      );
+      transform-origin: 50% 100%;
+    }
+
+    .orb-stars {
+      position: absolute;
+      inset: -1.9rem;
+      z-index: -1;
+      opacity: var(--star-amount);
+      scale: calc(.65 + .35 * var(--star-amount));
+    }
+
+    .orb-star {
+      position: absolute;
+      top: var(--star-y);
+      left: var(--star-x);
+      width: var(--star-size, .15rem);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #ecf5ff;
+      box-shadow: 0 0 .32rem rgb(191 221 255 / 74%);
+    }
+
+    .orb-star--sparkle {
+      border-radius: 0;
+      clip-path: polygon(50% 0, 62% 39%, 100% 50%, 62% 61%, 50% 100%, 38% 61%, 0 50%, 38% 39%);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .orb-ray::before {
+        animation: orb-flame var(--ray-time, 1.3s) ease-in-out var(--ray-phase, 0s) infinite alternate paused;
+      }
+
+      .orb-star-field {
+        animation: orb-orbit 30s linear infinite paused;
+      }
+
+      .orb-star {
+        animation: orb-twinkle 1.8s ease-in-out var(--star-phase, 0s) infinite paused;
+      }
+
+      .theme-toggle--orb[data-hovered] .orb-ray::before,
+      .theme-toggle--orb[data-hovered] :is(.orb-star-field, .orb-star) {
+        animation-play-state: running;
+      }
+    }
+
+    @keyframes orb-flame {
+      from { transform: skewX(-10deg) scaleY(.84); }
+      to { transform: skewX(12deg) scaleY(1.12); }
+    }
+
+    @keyframes orb-orbit {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes orb-twinkle {
+      0%, 100% { opacity: .45; transform: scale(.74); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+
+    .theme-toggle--eclipse {
+      --eclipse-disc-size: 2.95rem;
+      --eclipse-moon-travel: 7.5rem;
+      --eclipse-light-rate: 2.6;
+      --light-progress: 0;
+      --eclipse-moon-offset: var(--eclipse-moon-travel);
+      --motion: var(--eclipse-motion);
+      transition: --light-progress var(--motion), box-shadow var(--motion);
+    }
+
+    .theme-toggle--eclipse.theme-toggle--round {
+      --eclipse-disc-size: 2.5rem;
+      --eclipse-moon-travel: 4.125rem;
+      --eclipse-light-rate: 1.7;
+    }
+
+    .theme-toggle--eclipse[data-moon-left] {
+      --eclipse-moon-offset: calc(-1 * var(--eclipse-moon-travel));
+    }
+
+    .eclipse-sky {
+      /* Keep daylight on the clouds until the two discs meet. */
+      --eclipse-light: clamp(0, var(--eclipse-light-rate) * var(--light-progress), 1);
+      background:
+        radial-gradient(ellipse 54% 65% at 52% 43%, #654037, transparent 90%),
+        linear-gradient(#2f2025, #4c2d2c 66%, #261316);
+    }
+
+    .theme-toggle--eclipse .face.eclipse-sky::before {
+      background:
+        radial-gradient(ellipse 58% 75% at 52% 43%, #f7be80, transparent 85%),
+        linear-gradient(#5a4a60, #ab7456 58%, #935046);
+      opacity: var(--eclipse-light);
+      transition: none;
+    }
+
+    .eclipse-clouds {
+      --cloud-period: calc((var(--toggle-height) - .45rem) * 520 / 270);
+      position: absolute;
+      inset: .45rem 0 0;
+      isolation: isolate;
+      background: url("eclipse-clouds-loop.webp") left top / var(--cloud-period) 100% repeat-x;
+      background-position-x: calc(50% - var(--cloud-period) * (.12 + var(--eclipse-cloud-phase)));
+      mask-image: linear-gradient(transparent, #000 18%);
+      filter: brightness(calc(.88 + .4 * var(--eclipse-light)))
+        saturate(calc(.94 + .15 * var(--eclipse-light))) contrast(1.07);
+    }
+
+    .eclipse-clouds::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 60% 98% at 52% 30%,
+        rgb(255 203 134 / calc(.37 * var(--eclipse-light))),
+        rgb(244 126 72 / calc(.16 * var(--eclipse-light))) 52%, transparent 86%);
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .eclipse-sky {
+        animation: eclipse-cloud-travel 24s linear infinite paused;
+      }
+
+      .theme-toggle--eclipse[data-hovered] .eclipse-sky {
+        animation-play-state: running;
+      }
+    }
+
+    @keyframes eclipse-cloud-travel {
+      to { --eclipse-cloud-phase: 1; }
+    }
+
+    .eclipse-discs {
+      position: absolute;
+      top: 41%;
+      left: 52%;
+      width: var(--eclipse-disc-size);
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+    }
+
+    .eclipse-sun,
+    .eclipse-moon {
+      position: absolute;
+      border-radius: 50%;
+    }
+
+    .eclipse-sun {
+      inset: 0;
+      background: #f3a72f url("eclipse-sun.webp") center / cover no-repeat;
+      box-shadow: 0 0 .15rem rgb(255 220 142 / 60%),
+        0 0 .52rem rgb(255 168 67 / calc(.27 + .3 * var(--eclipse-light))),
+        0 0 1.05rem rgb(249 128 56 / calc(.16 + .23 * var(--eclipse-light)));
+    }
+
+    .eclipse-sun::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1px solid #fff0b4;
+      border-radius: inherit;
+      opacity: calc(1 - var(--eclipse-light));
+    }
+
+    .eclipse-moon {
+      inset: .07rem;
+      background: radial-gradient(circle at 39% 25%, #301d22, #180f15 59%, #0c080d);
+      transform: translateX(calc(var(--eclipse-moon-offset) * var(--light-progress)));
+    }
+
+    .eclipse-glint {
+      position: absolute;
+      top: 55%;
+      left: 1%;
+      width: .23rem;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #fff8df;
+      box-shadow: 0 0 .13rem #fff0b1, 0 0 .45rem #ffac56;
+      opacity: clamp(0, 1 - 16 * var(--light-progress), 1);
+      transform: translate(-50%, -50%);
+    }
+
+    .eclipse-glint::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 2.45rem;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #ffe4a9, transparent);
+      transform: translate(-50%, -50%);
+    }
+
+    .theme-toggle--weather {
+      --toggle-height: 5.25rem;
+      --light-progress: 0;
+      --motion: var(--weather-motion);
+      --runner-ink: #2d2238;
+      grid-column: 1 / -1;
+      justify-self: center;
+      width: min(100%, 11.625rem);
+      transition: --light-progress var(--motion), box-shadow var(--motion);
+    }
+
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      isolation: isolate;
+      overflow: hidden;
+      border-radius: inherit;
+      background:
+        radial-gradient(ellipse at 12% 12%, #fff8dd, transparent 68%),
+        linear-gradient(154deg, #ffe3a2, #edb366);
+      box-shadow: inset 0 .09rem .3rem rgb(58 43 33 / 22%);
+      pointer-events: none;
+    }
+
+    .toggle-track::before,
+    .theme-toggle--weather .toggle-thumb::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      opacity: calc(1 - var(--light-progress));
+    }
+
+    .toggle-track::before {
+      background:
+        radial-gradient(ellipse at 88% 10%, #dce0e4, transparent 74%),
+        linear-gradient(152deg, #8d929a, #545962);
+    }
+
+    .theme-toggle--orb-pill .toggle-track::before {
+      background:
+        radial-gradient(ellipse at 77% 50%, #676d77, transparent 71%),
+        linear-gradient(152deg, #575d67, #272c34);
+    }
+
+    .toggle-thumb {
+      --thumb-inset: .29rem;
+      --thumb-size: calc(var(--toggle-height) - 2 * var(--thumb-inset));
+      position: absolute;
+      top: var(--thumb-inset);
+      left: calc(var(--thumb-inset) +
+        (100% - var(--toggle-height)) * (1 - var(--light-progress)));
+      width: var(--thumb-size);
+      height: var(--thumb-size);
+    }
+
+    .theme-toggle--weather .toggle-thumb {
+      border-radius: 50%;
+      isolation: isolate;
+      overflow: hidden;
+      background: radial-gradient(circle at 36% 24%, #fffef6, #ffecc2 73%, #ffd791);
+      box-shadow: 0 .15rem .45rem rgb(32 28 28 / 32%);
+    }
+
+    .theme-toggle--weather .toggle-thumb::before {
+      background: radial-gradient(circle at 36% 24%, #fff, #eceef0 71%, #c5cad0);
+    }
+
+    .weather-character {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .weather-character--sun {
+      opacity: clamp(0, (var(--light-progress) - .28) / .72, 1);
+      transform: translateX(calc(-.45rem * (1 - var(--light-progress))))
+        rotate(calc(-16deg * (1 - var(--light-progress))));
+    }
+
+    .weather-character--moon {
+      opacity: clamp(0, (.72 - var(--light-progress)) / .72, 1);
+      transform: translateX(calc(.45rem * var(--light-progress)))
+        rotate(calc(16deg * var(--light-progress)));
+    }
+
+    .weather-character > :is(.weather-sun, .weather-moon) {
+      scale: .8;
+    }
+
+    .weather-heat,
+    .weather-ice {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
+    .weather-heat {
+      --flame-outline: polygon(
+        43% 1%, 48% 12%, 43% 26%, 46% 38%, 59% 47%, 67% 43%, 73% 30%,
+        83% 39%, 84% 52%, 90% 64%, 98% 73%, 96% 87%, 86% 98%, 28% 100%,
+        14% 94%, 5% 81%, 5% 68%, 17% 53%, 23% 39%, 24% 26%, 35% 38%,
+        39% 26%, 36% 14%
+      );
+      z-index: 0;
+      background: radial-gradient(ellipse 70% 38% at 50% 91%, #fa563b 0%, transparent 82%);
+      opacity: var(--light-progress);
+    }
+
+    .weather-heat::before,
+    .weather-heat::after {
+      content: "";
+      position: absolute;
+      bottom: 8%;
+      width: 27%;
+      height: 42%;
+      clip-path: var(--flame-outline);
+      background:
+        radial-gradient(ellipse 65% 50% at 52% 94%, #fff09a 6%, #ffc251 37%, transparent 92%),
+        linear-gradient(#fff0a2 1%, #ffba49 40%, #ff6830 74%, #da383a);
+      transform: rotate(var(--flame-tilt));
+      transform-origin: 50% 92%;
+    }
+
+    .weather-heat::before {
+      --flame-tilt: -15deg;
+      left: 6%;
+    }
+
+    .weather-heat::after {
+      --flame-tilt: 18deg;
+      right: 5%;
+      height: 48%;
+      scale: -1 1;
+    }
+
+    .weather-ice {
+      --ice-outline: polygon(
+        0 17%, 15% 3%, 33% 9%, 50% 0, 67% 10%, 87% 4%, 100% 22%,
+        93% 36%, 78% 85%, 68% 38%, 58% 47%, 45% 100%, 30% 38%, 16% 69%, 9% 34%
+      );
+      z-index: 2;
+      background:
+        radial-gradient(circle at 15% 59%, #effcff 0 1px, transparent 1.5px),
+        radial-gradient(circle at 86% 64%, #effcff 0 1px, transparent 1.5px);
+      opacity: calc(1 - var(--light-progress));
+    }
+
+    .weather-ice::before,
+    .weather-ice::after {
+      content: "";
+      position: absolute;
+      top: 23%;
+      width: 20%;
+      height: 27%;
+      clip-path: var(--ice-outline);
+      background:
+        linear-gradient(117deg, transparent 23%, #f2fdff 24% 33%, transparent 34% 51%,
+          #c4f0ff 52% 60%, transparent 61%),
+        linear-gradient(#f9feff 5%, #c1ecff 38%, #80c9f6 70%, #509ae5);
+    }
+
+    .weather-ice::before {
+      left: 7%;
+      rotate: -9deg;
+    }
+
+    .weather-ice::after {
+      top: 28%;
+      right: 6%;
+      height: 23%;
+      scale: -1 1;
+      rotate: 11deg;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .theme-toggle--weather[data-icon="sun"] .weather-heat::before,
+      .theme-toggle--weather[data-icon="sun"] .weather-heat::after {
+        animation: weather-flame-flicker .47s ease-in-out 2 alternate;
+      }
+
+      .theme-toggle--weather[data-icon="sun"] .weather-heat::after {
+        animation-delay: -.21s;
+      }
+
+      .theme-toggle--weather[data-icon="sun"][data-hovered] .weather-heat::before,
+      .theme-toggle--weather[data-icon="sun"][data-hovered] .weather-heat::after {
+        animation-iteration-count: infinite;
+      }
+    }
+
+    @keyframes weather-flame-flicker {
+      from { transform: rotate(var(--flame-tilt)) scale(.92, .82); }
+      to { transform: rotate(calc(var(--flame-tilt) + 5deg)) scale(1.02, 1.09); }
+    }
+
+    .weather-sun {
+      position: relative;
+      width: 3.65rem;
+      height: 3.65rem;
+    }
+
+    .weather-sun .runner-face__disc {
+      background:
+        radial-gradient(ellipse .34rem .23rem at 17% 65%, #f78b58 70%, transparent),
+        radial-gradient(ellipse .34rem .23rem at 83% 65%, #f78b58 70%, transparent),
+        radial-gradient(ellipse at 33% 19%, #fff4ba, transparent 65%),
+        linear-gradient(145deg, #ffe480 12%, #ffc04e 61%, #f18742);
+    }
+
+    .weather-sun__brows {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+    }
+
+    .weather-sun__brows::before,
+    .weather-sun__brows::after {
+      content: "";
+      position: absolute;
+      top: 29.5%;
+      left: 34%;
+      width: .34rem;
+      height: .105rem;
+      border-radius: 100%;
+      background: var(--runner-ink);
+      transform: rotate(-22deg);
+    }
+
+    .weather-sun__brows::after {
+      top: 28%;
+      left: 54%;
+      transform: rotate(22deg);
+    }
+
+    .weather-sun__frown {
+      position: absolute;
+      top: 61%;
+      left: 42%;
+      z-index: 2;
+      width: 19%;
+      height: 11%;
+      border-top: .125rem solid var(--runner-ink);
+      border-radius: 50% 50% 0 0;
+      transform: rotate(5deg);
+    }
+
+    .weather-sun__drop {
+      position: absolute;
+      top: 32%;
+      left: -4%;
+      z-index: 4;
+      box-sizing: border-box;
+      width: .4rem;
+      height: .55rem;
+      border: 1px solid #3b6391;
+      border-radius: 74% 19% 68% 61%;
+      background: linear-gradient(136deg, #e4faff 18%, #86d8fa 44%, #54a9df 78%);
+      transform: rotate(35deg);
+    }
+
+    .weather-sun__drop--small {
+      top: 12%;
+      left: 13%;
+      width: .3rem;
+      height: .42rem;
+    }
+
+    .weather-sun__arm {
+      position: absolute;
+      top: 64%;
+      left: 69%;
+      z-index: 2;
+      width: .96rem;
+      height: .63rem;
+      border-right: .12rem solid var(--runner-ink);
+      border-bottom: .12rem solid var(--runner-ink);
+      border-radius: 0 0 .44rem .4rem;
+      transform: rotate(10deg);
+    }
+
+    .weather-sun__fan {
+      position: absolute;
+      top: 33%;
+      left: 70%;
+      z-index: 4;
+      width: 1.82rem;
+      height: 1.9rem;
+      transform: rotate(13deg);
+      transform-origin: 50% 88%;
+    }
+
+    .weather-sun__fan-paper {
+      --weather-fan-outline: polygon(
+        2% 36%, 12% 25%, 14% 17%, 28% 16%, 35% 8%, 47% 11%, 56% 3%,
+        66% 12%, 79% 12%, 84% 22%, 95% 25%, 98% 36%, 50% 99%
+      );
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 77%;
+      background: var(--runner-ink);
+      clip-path: var(--weather-fan-outline);
+    }
+
+    .weather-sun__fan-paper::before {
+      content: "";
+      position: absolute;
+      inset: .07rem;
+      background:
+        linear-gradient(to top, rgb(20 96 91 / 60%), transparent 53%),
+        repeating-conic-gradient(
+          from -44deg at 50% 98%, #d8f9dc 0 6deg, #8edcbd 7deg 12deg, #57ab9d 12deg 14deg
+        );
+      clip-path: var(--weather-fan-outline);
+    }
+
+    .weather-sun__fan-handle {
+      position: absolute;
+      top: 67%;
+      left: 50%;
+      width: .22rem;
+      height: .51rem;
+      border: 1px solid var(--runner-ink);
+      border-radius: .15rem;
+      background: #c27c4f;
+      transform: translateX(-50%);
+    }
+
+    .weather-sun__hand {
+      position: absolute;
+      right: 50%;
+      bottom: 0;
+      width: .53rem;
+      height: .42rem;
+      border: 1px solid var(--runner-ink);
+      border-radius: 58% 52% 50% 53%;
+      background: linear-gradient(#fff5d8, #f5d6a2);
+      transform: translateX(50%) rotate(-14deg);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .theme-toggle--weather[data-icon="sun"][data-hovered] .weather-sun__fan {
+        animation: weather-sun-fan .42s ease-in-out infinite alternate;
+      }
+
+      .theme-toggle--weather[data-icon="sun"][data-hovered] .weather-sun__drop {
+        animation: weather-sun-sweat .92s linear infinite;
+      }
+
+      .theme-toggle--weather[data-icon="sun"][data-hovered] .weather-sun__drop--small {
+        animation-delay: -.46s;
+      }
+    }
+
+    @keyframes weather-sun-fan {
+      from { transform: rotate(-16deg); }
+      to { transform: rotate(19deg); }
+    }
+
+    @keyframes weather-sun-sweat {
+      0% {
+        opacity: 0;
+        transform: translate(.12rem, -.18rem) rotate(35deg);
+      }
+
+      27%, 72% { opacity: 1; }
+
+      100% {
+        opacity: 0;
+        transform: translate(-.31rem, .69rem) rotate(40deg);
+      }
+    }
+
+    .weather-moon {
+      --moon-knit-cuff: #e8a5d0;
+      --moon-knit-rib: rgb(94 57 142 / 29%);
+      position: relative;
+      isolation: isolate;
+      display: block;
+      width: 3.65rem;
+      height: 3.65rem;
+    }
+
+    .weather-moon__face {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border: .11rem solid var(--runner-ink);
+      border-radius: 50%;
+      background:
+        radial-gradient(ellipse .29rem .16rem at 23% 63%, #e7adce 70%, transparent 100%),
+        radial-gradient(ellipse .29rem .16rem at 77% 63%, #e7adce 70%, transparent 100%),
+        radial-gradient(ellipse .41rem .32rem at 27% 24%, #a8badf 58%, #d9e8fc 71%, transparent 99%),
+        radial-gradient(ellipse .22rem .17rem at 66% 19%, #b1bee6 53%, #e0e9fe 73%, transparent 100%),
+        radial-gradient(ellipse .33rem .24rem at 25% 77%, #a3b4e3 59%, #cbdbfa 75%, transparent 100%),
+        radial-gradient(ellipse .18rem .14rem at 74% 77%, #90a4da 58%, #d0dafa 78%, transparent 100%),
+        radial-gradient(ellipse 79% 60% at 30% 8%, #f3fbff 4%, transparent 87%),
+        linear-gradient(153deg, #def4ff 7%, #b2dcf8 59%, #84aada);
+      box-shadow: inset .10rem .10rem 0 #f3f8ff, inset -.13rem -.20rem 0 rgb(88 105 176 / 20%);
+    }
+
+    .weather-moon__eyes {
+      position: absolute;
+      inset: 0;
+    }
+
+    .weather-moon__eyes::before,
+    .weather-moon__eyes::after {
+      content: "";
+      position: absolute;
+      top: 34%;
+      left: 28%;
+      width: .56rem;
+      height: .65rem;
+      border: 1px solid var(--runner-ink);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle .07rem at 53% 42%, #fff 70%, transparent 100%),
+        radial-gradient(ellipse .16rem .19rem at 57% 57%, #293250 74%, #6495da 82%, transparent 100%),
+        #f4fbff;
+    }
+
+    .weather-moon__eyes::after {
+      right: 28%;
+      left: auto;
+    }
+
+    .weather-moon__teeth {
+      position: absolute;
+      top: 60%;
+      left: 50%;
+      width: 1rem;
+      height: .55rem;
+      border: .075rem solid var(--runner-ink);
+      transform: translateX(-50%);
+      border-radius: .26rem;
+      background:
+        linear-gradient(transparent 44%, var(--runner-ink) 46% 57%, transparent 59%),
+        repeating-linear-gradient(90deg, transparent 0 .24rem, rgb(91 86 145 / 44%) .24rem .28rem),
+        linear-gradient(#fcfdff 12%, #cfe9ff);
+    }
+
+    .weather-moon__hat,
+    .weather-moon__scarf {
+      position: absolute;
+      z-index: 3;
+      border: .10rem solid var(--runner-ink);
+    }
+
+    .weather-moon__hat {
+      top: -.24rem;
+      left: .29rem;
+      width: 2.91rem;
+      height: .94rem;
+      border-radius: 53% 56% 18% 20% / 92% 98% 23% 29%;
+      background:
+        repeating-linear-gradient(97deg, transparent 0 .14rem, var(--moon-knit-rib) .14rem .20rem),
+        linear-gradient(145deg, #eac2ee 7%, #bc83d0 56%, #976cbe);
+      transform: rotate(-9deg);
+    }
+
+    .weather-moon__hat::before {
+      content: "";
+      position: absolute;
+      top: -.39rem;
+      left: 43%;
+      width: .57rem;
+      height: .55rem;
+      border: .09rem solid var(--runner-ink);
+      border-radius: 42% 55% 47% 51%;
+      background: radial-gradient(circle at 31% 22%, #fff8f8 4%, #f4c8da 46%, #c687be 95%);
+    }
+
+    .weather-moon__hat::after {
+      content: "";
+      position: absolute;
+      inset: auto -.17rem -.10rem;
+      height: .39rem;
+      border: .08rem solid var(--runner-ink);
+      border-radius: .23rem;
+      background:
+        repeating-linear-gradient(90deg, transparent 0 .13rem, var(--moon-knit-rib) .13rem .18rem),
+        var(--moon-knit-cuff);
+      box-shadow: inset 0 .065rem 0 #f9ccde;
+    }
+
+    .weather-moon__scarf {
+      inset: auto -.17rem .10rem -.12rem;
+      height: .72rem;
+      border-radius: .29rem .48rem .29rem .44rem;
+      background:
+        repeating-linear-gradient(97deg, transparent 0 .16rem, var(--moon-knit-rib) .16rem .22rem),
+        linear-gradient(156deg, #f5c4e0 5%, var(--moon-knit-cuff) 45%, #b578bf);
+      box-shadow: inset 0 .08rem 0 #f8d5e8;
+      transform: rotate(-8deg);
+    }
+
+    .weather-moon__scarf::after {
+      content: "";
+      position: absolute;
+      top: .32rem;
+      right: .39rem;
+      width: .61rem;
+      height: .94rem;
+      border: .09rem solid var(--runner-ink);
+      border-radius: .17rem .16rem .26rem .21rem;
+      background:
+        linear-gradient(transparent 75%, #9569b1 76% 85%, transparent 86%),
+        repeating-linear-gradient(90deg, transparent 0 .11rem, var(--moon-knit-rib) .11rem .16rem),
+        var(--moon-knit-cuff);
+      transform: rotate(-26deg);
+      transform-origin: center top;
+    }
+
+    .weather-moon__snow,
+    .weather-moon__snow::after {
+      position: absolute;
+      width: .46rem;
+      height: .46rem;
+      background:
+        linear-gradient(90deg, transparent 41%, #eef7ff 43% 57%, transparent 59%),
+        linear-gradient(30deg, transparent 41%, #eef7ff 43% 57%, transparent 59%),
+        linear-gradient(150deg, transparent 41%, #eef7ff 43% 57%, transparent 59%);
+    }
+
+    .weather-moon__snow {
+      top: 37%;
+      left: -.66rem;
+    }
+
+    .weather-moon__snow::after {
+      content: "";
+      top: .49rem;
+      left: 4.63rem;
+      scale: .72;
+      rotate: 19deg;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .theme-toggle--weather[data-icon="moon"] .weather-moon {
+        animation: weather-moon-shiver 1.08s ease-in-out .12s 1;
+      }
+
+      .theme-toggle--weather[data-icon="moon"] .weather-moon__teeth {
+        animation: weather-moon-chatter .20s ease-in-out .12s 5 alternate;
+      }
+
+      .theme-toggle--weather[data-icon="moon"][data-hovered] :is(.weather-moon, .weather-moon__teeth) {
+        animation-iteration-count: infinite;
+      }
+    }
+
+    @keyframes weather-moon-shiver {
+      0%, 60%, 100% { translate: 0; rotate: 0deg; }
+      12%, 36% { translate: -.072rem 0; rotate: -2deg; }
+      24%, 48% { translate: .072rem 0; rotate: 2deg; }
+    }
+
+    @keyframes weather-moon-chatter {
+      from { scale: 1 .80; }
+      to { scale: 1 1.06; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :root {
+        --motion: 0ms;
+        --diagonal-motion: 0ms;
+        --sea-motion: 0ms;
+        --eclipse-motion: 0ms;
+        --weather-motion: 0ms;
+      }
+
+      .toggle-grid,
+      .theme-toggle--orb {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="earth-view" role="img" aria-label="Earth in a field of stars">
+      <div class="earth-stars" aria-hidden="true"></div>
+      <video class="earth-video" src="tareno-media.mp4" width="720" height="1280"
+        preload="auto" muted playsinline loop aria-hidden="true"></video>
+      <img class="earth-poster" src="earth-day.webp" width="720" height="1280" alt="">
+    </div>
+    <div class="toggle-grid" role="group" aria-label="Theme toggles">
+      <div class="toggle-group toggle-group--classic" role="group" aria-label="Classic theme toggles">
+        <button class="theme-toggle" type="button" aria-label="Dark mode"
+          aria-pressed="false" data-icon="sun">
+          <span class="face" aria-hidden="true">
+            <span class="celestial sun">
+              <span class="sun-rays"></span>
+              <span class="sun-rays sun-rays--diagonal"></span>
+            </span>
+            <span class="celestial moon">
+              <span class="moon-sparkle moon-sparkle--small"></span>
+              <span class="moon-sparkle"></span>
+            </span>
+          </span>
+        </button>
+        <button class="theme-toggle theme-toggle--round" type="button" aria-label="Dark mode"
+          aria-pressed="false" data-icon="sun">
+          <span class="face" aria-hidden="true">
+            <span class="celestial sun">
+              <span class="sun-rays"></span>
+              <span class="sun-rays sun-rays--diagonal"></span>
+            </span>
+            <span class="celestial moon">
+              <span class="moon-sparkle moon-sparkle--small"></span>
+              <span class="moon-sparkle"></span>
+            </span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <template id="sea-face">
+    <span class="face sea-scene" aria-hidden="true">
+      <span class="sea-sun"></span>
+      <span class="sea-moon"></span>
+      <span class="sea-water"></span>
+    </span>
+  </template>
+
+  <template id="cartoon-toggle">
+    <button class="theme-toggle theme-toggle--cartoon" type="button"
+      aria-label="Dark mode, cartoon runner" aria-pressed="false" data-icon="sun">
+      <span class="face runner-stage" aria-hidden="true">
+        <span class="runner-actor runner-actor--sun">
+          <span class="runner-figure">
+            <span class="runner-leg"></span>
+            <span class="runner-leg runner-leg--right"></span>
+            <span class="runner-arm"></span>
+            <span class="runner-arm runner-arm--right"></span>
+            <span class="runner-face runner-face--sun">
+              <span class="runner-face__disc"></span>
+              <span class="runner-face__eye"></span>
+              <span class="runner-face__eye runner-face__eye--right"></span>
+              <span class="runner-face__smile"></span>
+            </span>
+          </span>
+        </span>
+        <span class="runner-actor runner-actor--moon">
+          <span class="runner-figure">
+            <span class="runner-leg"></span>
+            <span class="runner-leg runner-leg--right"></span>
+            <span class="runner-arm"></span>
+            <span class="runner-arm runner-arm--right"></span>
+            <span class="runner-face runner-face--moon">
+              <span class="runner-face__eye"></span>
+              <span class="runner-face__eye runner-face__eye--right"></span>
+              <span class="runner-face__smile"></span>
+            </span>
+          </span>
+        </span>
+      </span>
+    </button>
+  </template>
+
+  <template id="orb-toggle">
+    <button class="theme-toggle theme-toggle--orb" type="button"
+      aria-label="Dark mode, sun and moon" aria-pressed="false" data-icon="sun">
+      <span class="toggle-track" aria-hidden="true">
+        <span class="toggle-thumb">
+          <span class="orb-art" aria-hidden="true">
+            <span class="orb-corona">
+              <span class="orb-ray" style="--ray-angle: 5deg; --ray-length: 1.36rem; --ray-phase: -.3s"></span>
+              <span class="orb-ray" style="--ray-angle: 33deg; --ray-length: .91rem; --ray-width: .78rem; --ray-phase: -.9s"></span>
+              <span class="orb-ray" style="--ray-angle: 62deg; --ray-length: 1.39rem; --ray-time: 1.6s; --ray-phase: -.51s"></span>
+              <span class="orb-ray" style="--ray-angle: 92deg; --ray-length: 1.15rem; --ray-phase: -1.13s"></span>
+              <span class="orb-ray" style="--ray-angle: 121deg; --ray-length: 1.61rem; --ray-width: 1.25rem; --ray-phase: -.16s"></span>
+              <span class="orb-ray" style="--ray-angle: 153deg; --ray-length: .89rem; --ray-width: .84rem; --ray-phase: -.83s"></span>
+              <span class="orb-ray" style="--ray-angle: 181deg; --ray-length: 1.21rem; --ray-phase: -1.4s"></span>
+              <span class="orb-ray" style="--ray-angle: 211deg; --ray-length: 1.04rem; --ray-width: .91rem; --ray-phase: -.44s"></span>
+              <span class="orb-ray" style="--ray-angle: 239deg; --ray-length: 1.56rem; --ray-time: 1.5s; --ray-phase: -.79s"></span>
+              <span class="orb-ray" style="--ray-angle: 270deg; --ray-length: 1.14rem; --ray-phase: -.28s"></span>
+              <span class="orb-ray" style="--ray-angle: 301deg; --ray-length: 1.28rem; --ray-width: 1.2rem; --ray-phase: -1.2s"></span>
+              <span class="orb-ray" style="--ray-angle: 332deg; --ray-length: 1.01rem; --ray-width: .82rem; --ray-phase: -.61s"></span>
+            </span>
+            <span class="orb-stars">
+              <span class="orb-star-field">
+                <span class="orb-star" style="--star-x: 12%; --star-y: 18%; --star-phase: -.5s"></span>
+                <span class="orb-star orb-star--sparkle" style="--star-x: 34%; --star-y: 9%; --star-size: .38rem; --star-phase: -1.2s"></span>
+                <span class="orb-star" style="--star-x: 62%; --star-y: 5%; --star-size: .1rem; --star-phase: -.23s"></span>
+                <span class="orb-star" style="--star-x: 78%; --star-y: 17%; --star-phase: -.85s"></span>
+                <span class="orb-star orb-star--sparkle" style="--star-x: 91%; --star-y: 32%; --star-size: .41rem; --star-phase: -.34s"></span>
+                <span class="orb-star" style="--star-x: 86%; --star-y: 55%; --star-size: .12rem; --star-phase: -1.55s"></span>
+                <span class="orb-star" style="--star-x: 88%; --star-y: 75%; --star-phase: -.75s"></span>
+                <span class="orb-star orb-star--sparkle" style="--star-x: 68%; --star-y: 84%; --star-size: .28rem; --star-phase: -1.3s"></span>
+                <span class="orb-star" style="--star-x: 51%; --star-y: 94%; --star-size: .11rem; --star-phase: -.28s"></span>
+                <span class="orb-star" style="--star-x: 32%; --star-y: 84%; --star-phase: -.67s"></span>
+                <span class="orb-star orb-star--sparkle" style="--star-x: 15%; --star-y: 74%; --star-size: .35rem; --star-phase: -1.01s"></span>
+                <span class="orb-star" style="--star-x: 5%; --star-y: 58%; --star-size: .12rem; --star-phase: -.42s"></span>
+                <span class="orb-star" style="--star-x: 17%; --star-y: 41%; --star-phase: -1.48s"></span>
+              </span>
+            </span>
+            <span class="orb-disc"></span>
+          </span>
+        </span>
+      </span>
+    </button>
+  </template>
+
+  <template id="eclipse-toggle">
+    <button class="theme-toggle theme-toggle--eclipse" type="button"
+      aria-label="Dark mode, solar eclipse" aria-pressed="false" data-icon="sun">
+      <span class="face eclipse-sky" aria-hidden="true">
+        <span class="eclipse-clouds"></span>
+        <span class="eclipse-discs">
+          <span class="eclipse-sun"></span>
+          <span class="eclipse-moon"></span>
+          <span class="eclipse-glint"></span>
+        </span>
+      </span>
+    </button>
+  </template>
+
+  <template id="weather-toggle">
+    <button class="theme-toggle theme-toggle--weather" type="button"
+      aria-label="Dark mode, hot sun and cold moon" aria-pressed="false" data-icon="sun">
+      <span class="toggle-track" aria-hidden="true">
+        <span class="toggle-thumb">
+          <span class="weather-heat"></span>
+          <span class="weather-ice"></span>
+          <span class="weather-character weather-character--sun">
+            <span class="runner-face runner-face--sun weather-sun">
+              <span class="runner-face__disc"></span>
+              <span class="runner-face__eye"></span>
+              <span class="runner-face__eye runner-face__eye--right"></span>
+              <span class="weather-sun__brows"></span>
+              <span class="weather-sun__frown"></span>
+              <span class="weather-sun__drop"></span>
+              <span class="weather-sun__drop weather-sun__drop--small"></span>
+              <span class="weather-sun__arm"></span>
+              <span class="weather-sun__fan">
+                <span class="weather-sun__fan-paper"></span>
+                <span class="weather-sun__fan-handle"></span>
+                <span class="weather-sun__hand"></span>
+              </span>
+            </span>
+          </span>
+          <span class="weather-character weather-character--moon">
+            <span class="weather-moon">
+              <span class="weather-moon__face">
+                <span class="weather-moon__eyes"></span>
+                <span class="weather-moon__teeth"></span>
+              </span>
+              <span class="weather-moon__hat"></span>
+              <span class="weather-moon__scarf"></span>
+              <span class="weather-moon__snow"></span>
+            </span>
+          </span>
+        </span>
+      </span>
+    </button>
+  </template>
+
+  <script>
+    const stage = document.querySelector(".toggle-grid");
+    const classicGroup = stage.querySelector(".toggle-group--classic");
+    const originalToggles = [...classicGroup.querySelectorAll(".theme-toggle")];
+    const toggles = [...originalToggles];
+
+    function addGroup(name, buttons) {
+      const group = document.createElement("div");
+      group.className = `toggle-group toggle-group--${name.toLowerCase()}`;
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", `${name} theme toggles`);
+      group.append(...buttons);
+      stage.append(group);
+      toggles.push(...buttons);
+    }
+
+    addGroup("Diagonal", originalToggles.map((original) => {
+      const diagonalToggle = original.cloneNode(true);
+      diagonalToggle.classList.add("theme-toggle--diagonal");
+      return diagonalToggle;
+    }));
+
+    const seaFace = document.querySelector("#sea-face");
+    addGroup("Ocean", originalToggles.map((original) => {
+      const seaToggle = original.cloneNode(false);
+      seaToggle.classList.add("theme-toggle--sea");
+      seaToggle.append(seaFace.content.cloneNode(true));
+      return seaToggle;
+    }));
+
+    const cartoonTemplate = document.querySelector("#cartoon-toggle").content.firstElementChild;
+    addGroup("Cartoon", originalToggles.map((original) => {
+      const cartoonToggle = cartoonTemplate.cloneNode(true);
+      if (original.classList.contains("theme-toggle--round")) {
+        cartoonToggle.classList.add("theme-toggle--round");
+        cartoonToggle.setAttribute("aria-label", "Dark mode, round cartoon runner");
+      }
+      return cartoonToggle;
+    }));
+
+    const orbTemplate = document.querySelector("#orb-toggle").content.firstElementChild;
+    const orbPill = orbTemplate.cloneNode(true);
+    orbPill.classList.add("theme-toggle--orb-pill");
+    orbPill.setAttribute("aria-label", "Dark mode, sun and moon pill");
+
+    const orbToggle = orbTemplate.cloneNode(true);
+    orbToggle.replaceChildren(orbToggle.querySelector(".orb-art"));
+    addGroup("Orb", [orbPill, orbToggle]);
+
+    const eclipseTemplate = document.querySelector("#eclipse-toggle").content.firstElementChild;
+    const eclipseToggles = originalToggles.map((original) => {
+      const eclipseToggle = eclipseTemplate.cloneNode(true);
+      if (original.classList.contains("theme-toggle--round")) {
+        eclipseToggle.classList.add("theme-toggle--round");
+        eclipseToggle.setAttribute("aria-label", "Dark mode, round solar eclipse");
+      }
+      return eclipseToggle;
+    });
+    addGroup("Eclipse", eclipseToggles);
+
+    const weatherToggle = document.querySelector("#weather-toggle").content.firstElementChild.cloneNode(true);
+    addGroup("Weather", [weatherToggle]);
+
+    const page = document.documentElement;
+    const earthView = document.querySelector(".earth-view");
+    const earthVideo = document.querySelector(".earth-video");
+    const earthStars = document.querySelector(".earth-stars");
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const earthDayTime = 6.7;
+    const earthNightTime = 13 + 1 / 3;
+    const skySpeed = 425;
+    const useVideoFrames = typeof earthVideo.requestVideoFrameCallback === "function";
+    let isDark = false;
+    let runnerStep = 0;
+    let earthTransit = null;
+    let earthFrame = null;
+    let earthRequest = 0;
+    let starTileWidth = 0;
+    let starPasses = 0;
+
+    for (const eventName of ["transitionrun", "transitionend", "transitioncancel"]) {
+      stage.addEventListener(eventName, (event) => {
+        if (event.target === stage && event.propertyName === "--runner-step") {
+          stage.toggleAttribute("data-crossing", event.type === "transitionrun");
+        }
+      });
+    }
+
+    function showIcon(toggle, preview = false) {
+      const showMoon = preview ? !isDark : isDark;
+      toggle.dataset.icon = showMoon ? "moon" : "sun";
+    }
+
+    function prepareEclipseTransition(eclipseToggle) {
+      const target = isDark ? "sun" : "moon";
+      if (eclipseToggle.dataset.icon === target) return;
+
+      const progress = Number(getComputedStyle(eclipseToggle).getPropertyValue("--light-progress"));
+      // The moon can change sides at the center or outside the button.
+      if (progress === 0 || progress === 1) {
+        eclipseToggle.toggleAttribute("data-moon-left", isDark);
+      }
+    }
+
+    function updateEarthStars(time) {
+      if (starPasses === 0 || reduceMotion.matches) return;
+      const phase = (time * starPasses / earthVideo.duration) % 1;
+      earthStars.style.translate = `${(phase - 1) * starTileWidth}px 0`;
+    }
+
+    function sizeEarthStars() {
+      if (!Number.isFinite(earthVideo.duration) || earthView.clientHeight === 0) return;
+      starTileWidth = earthView.clientHeight * 16 / 9;
+      earthStars.style.setProperty("--star-tile-width", `${starTileWidth}px`);
+      const skyTravel = skySpeed * earthVideo.clientHeight / earthVideo.videoHeight * earthVideo.duration;
+      // Whole tile passes keep the repeat aligned when the original clip loops.
+      starPasses = Math.max(1, Math.round(skyTravel / starTileWidth));
+      updateEarthStars(earthVideo.currentTime);
+    }
+
+    function holdEarthFrame(time) {
+      earthTransit = null;
+      earthVideo.pause();
+      earthVideo.currentTime = time;
+      updateEarthStars(time);
+    }
+
+    function observeEarthTime(time) {
+      if (earthVideo.seeking) return;
+      updateEarthStars(time);
+      if (earthTransit === null) return;
+      if (time < earthTransit.lastTime - .25) earthTransit.waitingForWrap = false;
+      earthTransit.lastTime = time;
+      if (!earthTransit.waitingForWrap && time >= earthTransit.target) {
+        holdEarthFrame(earthTransit.target);
+      }
+    }
+
+    function cancelEarthFrame() {
+      if (earthFrame === null) return;
+      if (useVideoFrames) earthVideo.cancelVideoFrameCallback(earthFrame);
+      else cancelAnimationFrame(earthFrame);
+      earthFrame = null;
+    }
+
+    function watchEarthFrame(time) {
+      earthFrame = null;
+      observeEarthTime(time);
+      scheduleEarthFrame();
+    }
+
+    function scheduleEarthFrame() {
+      if (earthFrame !== null || earthTransit === null || earthVideo.paused) return;
+      earthFrame = useVideoFrames
+        ? earthVideo.requestVideoFrameCallback((_, frame) => watchEarthFrame(frame.mediaTime))
+        : requestAnimationFrame(() => watchEarthFrame(earthVideo.currentTime));
+    }
+
+    function syncEarth() {
+      const request = ++earthRequest;
+      cancelEarthFrame();
+      earthTransit = null;
+      if (earthVideo.readyState < HTMLMediaElement.HAVE_METADATA) return;
+
+      const target = isDark ? earthNightTime : earthDayTime;
+      const start = earthVideo.currentTime;
+      if (reduceMotion.matches || Math.abs(target - start) < .5 / 60) {
+        holdEarthFrame(target);
+        return;
+      }
+
+      earthTransit = { target, lastTime: start, waitingForWrap: target < start };
+      earthVideo.play().then(() => {
+        if (request === earthRequest) scheduleEarthFrame();
+      }, () => {
+        if (request === earthRequest) holdEarthFrame(target);
+      });
+    }
+
+    function initializeEarth() {
+      holdEarthFrame(earthDayTime);
+      sizeEarthStars();
+      if (isDark) syncEarth();
+    }
+
+    earthVideo.addEventListener("seeked", () => {
+      earthView.dataset.ready = "";
+      observeEarthTime(earthVideo.currentTime);
+      scheduleEarthFrame();
+    });
+    earthVideo.addEventListener("timeupdate", () => {
+      if (!useVideoFrames || document.hidden) observeEarthTime(earthVideo.currentTime);
+    });
+    new ResizeObserver(sizeEarthStars).observe(earthView);
+    reduceMotion.addEventListener("change", () => {
+      if (reduceMotion.matches) syncEarth();
+    });
+    if (earthVideo.readyState >= HTMLMediaElement.HAVE_METADATA) initializeEarth();
+    else earthVideo.addEventListener("loadedmetadata", initializeEarth, { once: true });
+
+    function switchTheme() {
+      for (const toggle of eclipseToggles) {
+        prepareEclipseTransition(toggle);
+      }
+      isDark = !isDark;
+      page.dataset.theme = isDark ? "dark" : "light";
+      syncEarth();
+      runnerStep += 1;
+      stage.style.setProperty("--runner-step", String(runnerStep));
+
+      for (const toggle of toggles) {
+        toggle.setAttribute("aria-pressed", String(isDark));
+        showIcon(toggle);
+      }
+    }
+
+    for (const toggle of toggles) {
+      toggle.addEventListener("pointerenter", (event) => {
+        if (event.pointerType === "mouse") {
+          toggle.dataset.hovered = "";
+          if (toggle.classList.contains("theme-toggle--eclipse")) {
+            prepareEclipseTransition(toggle);
+          }
+          if (!toggle.matches(".theme-toggle--cartoon, .theme-toggle--orb, .theme-toggle--weather")) {
+            showIcon(toggle, true);
+          }
+        }
+      });
+
+      toggle.addEventListener("pointerleave", (event) => {
+        if (event.pointerType === "mouse") {
+          delete toggle.dataset.hovered;
+          showIcon(toggle);
+        }
+      });
+
+      toggle.addEventListener("click", switchTheme);
+    }
+  </script>
+</body>
+</html>
